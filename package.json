@@ -11,7 +11,7 @@
     "@wordpress/element": "^6.19.0",
     "@wordpress/hooks": "^4.19.0",
     "@wordpress/i18n": "^5.19.0",
-    "react-router-dom": "^6.28.1"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@wordpress/eslint-plugin": "^22.0.0",
