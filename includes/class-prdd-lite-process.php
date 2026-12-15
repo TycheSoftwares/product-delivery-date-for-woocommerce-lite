@@ -158,6 +158,9 @@ class Prdd_Lite_Process {
 		$duplicate_of = Prdd_Lite_Common::prdd_lite_get_product_id( $product_id );
 		if ( isset( $_POST['delivery_calender_lite'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification
 			$date_disp = sanitize_text_field( wp_unslash( $_POST['delivery_calender_lite'] ) ); //phpcs:ignore WordPress.Security.NonceVerification
+			if ( ! preg_match( '/^[\p{L}0-9\s,\.\/\-:]{1,50}$/u', $date_disp ) ) {
+				$date_disp = '';
+			}
 		}
 		if ( isset( $_POST['prdd_lite_hidden_date'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification
 			$hidden_date = sanitize_text_field( wp_unslash( $_POST['prdd_lite_hidden_date'] ) ); //phpcs:ignore WordPress.Security.NonceVerification
@@ -251,9 +254,8 @@ class Prdd_Lite_Process {
 			return;
 		}
 		$delivery = $values['prdd_lite_delivery'][0];
-
 		if ( isset( $delivery['delivery_date'] ) && '' !== $delivery['delivery_date'] ) {
-			$item->add_meta_data( 'Delivery Date', sanitize_text_field( $delivery['delivery_date'] ), true );
+			$item->add_meta_data( 'Delivery Date', sanitize_text_field( wp_strip_all_tags( $delivery['delivery_date'] ) ), true );
 		}
 		if ( isset( $delivery['delivery_hidden_date'] ) && '' !== $delivery['delivery_hidden_date'] ) {
 			$hidden_date = gmdate( 'Y-m-d', strtotime( $delivery['delivery_hidden_date'] ) );
