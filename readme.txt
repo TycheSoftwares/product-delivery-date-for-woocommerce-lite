@@ -5,9 +5,9 @@ Donate link: https://www.paypal.me/TycheSoftwares
 Author URI: https://www.tychesoftwares.com/
 Tags: delivery calendar, product delivery date, woocommerce order delivery, product delivery
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 4.0.0
+Stable tag: 4.0.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -242,6 +242,9 @@ Currently, it is not possible to edit the selected delivery date for the WooComm
 This plugin communicates with our tracking server to send usage data **only** if the user has explicitly opted in to usage tracking. For detailed information about what is tracked, please refer to our [usage tracking documentation](https://www.tychesoftwares.com/docs/woocommerce-product-delivery-date-lite/lite-usage-trackings/).
 
 == Changelog ==
+
+= 4.0.1 - 16/12/2026 =
+* Fix - Security vulnerability allowing unauthenticated attackers to inject malicious scripts through delivery date values, which execute when an administrator or shop manager views the affected order.
 
 = 4.0.0 - 17/11/2026 =
 * Dev – Migrated the plugin's entire admin interface from Vue.js to React. This improves performance and maintainability and lays the groundwork for future admin UI improvements.
