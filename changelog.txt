@@ -1,5 +1,8 @@
 *** Product Delivery Date for WooCommerce - Lite ***
 
+2026-12-16 - version 4.0.1
+* Fix - Security vulnerability allowing unauthenticated attackers to inject malicious scripts through delivery date values, which execute when an administrator or shop manager views the affected order.
+
 2026-11-17 - version 4.0.0
 * Dev – Migrated the plugin's entire admin interface from Vue.js to React. This improves performance and maintainability and lays the groundwork for future admin UI improvements.
 * Dev - Settings are saved through the prdd-lite/admin/v1 REST API.
