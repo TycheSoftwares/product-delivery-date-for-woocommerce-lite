@@ -31,37 +31,11 @@ class Prdd_Lite_Process {
 	 */
 	public static function prdd_lite_after_add_to_cart() {
 		global $post, $wpdb, $woocommerce;
-		$duplicate_of               = Prdd_Lite_Common::prdd_lite_get_product_id( $post->ID );
-		$prdd_settings              = get_post_meta( $duplicate_of, '_woo_prdd_lite_enable_delivery_date', true );
-		$prdd_minimum_delivery_time = get_post_meta( $duplicate_of, '_woo_prdd_lite_minimum_delivery_time', true );
-
-		$prdd_maximum_number_days = get_post_meta( $duplicate_of, '_woo_prdd_lite_maximum_number_days', true );
-		$prdd_lite_delivery_days  = get_post_meta( $duplicate_of, '_woo_prdd_lite_delivery_days', true );
-
+		$duplicate_of                  = Prdd_Lite_Common::prdd_lite_get_product_id( $post->ID );
+		$prdd_settings                 = get_post_meta( $duplicate_of, '_woo_prdd_lite_enable_delivery_date', true );
 		$prdd_delivery_field_mandatory = get_post_meta( $duplicate_of, '_woo_prdd_lite_delivery_field_mandatory', true );
 
-		if ( '' === $prdd_maximum_number_days || 'null' == $prdd_maximum_number_days ) { // phpcs:ignore
-			$prdd_maximum_number_days = '30';
-		}
-
-		if ( empty( $prdd_lite_delivery_days ) ) {
-			$prdd_lite_delivery_days = array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' );
-		}
-		$current_time = current_time( 'timestamp' ); // phpcs:ignore
-		if ( '' !== $prdd_minimum_delivery_time && 0 !== $prdd_minimum_delivery_time ) {
-			$advance_seconds = $prdd_minimum_delivery_time * 60 * 60;
-			// now we need the first available weekday for delivery as minimum time is to be calculated from thereon.
-			$weekday = gmdate( 'l', $current_time ); // phpcs:ignore
-			while ( ! in_array( $weekday, $prdd_lite_delivery_days, true ) ) { // this weekday is unavailable for delivery.
-				$current_time += 86400; // add 1 day to it.
-				$weekday       = gmdate( 'l', $current_time ); // phpcs:ignore
-			}
-			$cut_off_timestamp = $current_time + $advance_seconds;
-			$cut_off_date      = gmdate( 'd-m-Y', $cut_off_timestamp ); // phpcs:ignore
-			$min_date          = gmdate( 'j-n-Y', strtotime( $cut_off_date ) ); // phpcs:ignore
-		} else {
-			$min_date = gmdate( 'j-n-Y', $current_time ); // phpcs:ignore
-		}
+		$min_date = Prdd_Lite_Validation::prdd_lite_get_min_date( $duplicate_of )->format( 'j-n-Y' );
 
 		self::prdd_localize_global_settings();
 
@@ -154,24 +128,18 @@ class Prdd_Lite_Process {
 	 * @since 1.0
 	 */
 	public static function prdd_lite_add_cart_item_data( $cart_item_meta, $product_id ) {
-		global $wpdb;
-		$duplicate_of = Prdd_Lite_Common::prdd_lite_get_product_id( $product_id );
-		if ( isset( $_POST['delivery_calender_lite'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification
-			$date_disp = sanitize_text_field( wp_unslash( $_POST['delivery_calender_lite'] ) ); //phpcs:ignore WordPress.Security.NonceVerification
-			if ( ! preg_match( '/^[\p{L}0-9\s,\.\/\-:]{1,50}$/u', $date_disp ) ) {
-				$date_disp = '';
-			}
-		}
-		if ( isset( $_POST['prdd_lite_hidden_date'] ) ) { //phpcs:ignore WordPress.Security.NonceVerification
-			$hidden_date = sanitize_text_field( wp_unslash( $_POST['prdd_lite_hidden_date'] ) ); //phpcs:ignore WordPress.Security.NonceVerification
-		}
+		$cart_arr    = array(); // Added to the cart item also when empty, the price rounding checks the key.
+		$posted_date = Prdd_Lite_Validation::prdd_lite_get_posted_date();
 
-		$cart_arr = array();
-		if ( isset( $date_disp ) ) {
-			$cart_arr['delivery_date'] = $date_disp;
-		}
-		if ( isset( $hidden_date ) ) {
-			$cart_arr['delivery_hidden_date'] = $hidden_date;
+		if ( '' !== $posted_date ) {
+			$date = Prdd_Lite_Validation::prdd_lite_parse_allowed_date( $posted_date, Prdd_Lite_Validation::prdd_lite_get_settings_id( $product_id ) );
+			if ( $date ) {
+				// The label is created from the checked date. The submitted text is not used.
+				$cart_arr = array(
+					'delivery_date'        => Prdd_Lite_Validation::prdd_lite_get_date_label( $date ),
+					'delivery_hidden_date' => $date->format( 'Y-m-d' ),
+				);
+			}
 		}
 		$cart_item_meta['prdd_lite_delivery'][] = $cart_arr;
 		return $cart_item_meta;

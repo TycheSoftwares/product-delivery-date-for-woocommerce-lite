@@ -205,8 +205,7 @@ if ( ! class_exists( 'Prdd_Lite_Calendar_View' ) ) {
 						}
 					}
 				}
-				echo json_encode( $data ); // phpcs:ignore
-				exit;
+				wp_send_json( $data );
 			}
 		}
 

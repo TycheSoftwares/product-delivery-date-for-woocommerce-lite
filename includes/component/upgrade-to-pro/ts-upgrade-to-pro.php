@@ -227,6 +227,11 @@ class Ts_Upgrade_To_Pro_Prdd {
 
 			if ( 'trial' === $trial ) {
 
+				// The renew link contains the license key, so it is shown only to the site admins.
+				if ( ! current_user_can( 'manage_options' ) ) {
+					return;
+				}
+
 				if ( 'yes' === get_option( 'prddd_lite_upgrade_to_pro_notice_expired_dismissed', '' ) ) {
 					return;
 				}
@@ -237,13 +242,13 @@ class Ts_Upgrade_To_Pro_Prdd {
 				if ( '' !== $license_key ) {
 					$renew_link = add_query_arg(
 						array(
-							'edd_license_key' => $license_key,
+							'edd_license_key' => rawurlencode( $license_key ),
 							'download_id'     => self::$ts_item_id,
 						),
 						'https://www.tychesoftwares.com/checkout'
 					);
 					/* translators: %s: Renew Link */
-					$message = sprintf( __( 'Your Woo store is losing its WOW factor. Your Product Delivery Date Pro for WooCommerce license has expired. <a href="%s" target="_blank" class="button">Renew Now</a>', 'product-delivery-date-for-woocommerce-lite' ), $renew_link );
+					$message = sprintf( __( 'Your Woo store is losing its WOW factor. Your Product Delivery Date Pro for WooCommerce license has expired. <a href="%s" target="_blank" class="button">Renew Now</a>', 'product-delivery-date-for-woocommerce-lite' ), esc_url( $renew_link ) );
 				}
 			} elseif ( ! is_plugin_active( 'product-delivery-date/product-delivery-date.php' ) ) {
 				if ( 'yes' === get_option( 'prddd_lite_upgrade_to_pro_notice_dismissed', '' ) ) {
