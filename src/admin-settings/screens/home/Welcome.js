@@ -41,18 +41,6 @@ export default function Welcome() {
 									</div>
 								</div>
 								<div className="wbc-content">
-									<div className="prdd-video-wrap">
-										<embed
-											src="https://www.youtube.com/embed/WsjhAAxaLs4"
-											wmode="transparent"
-											type="video/mp4"
-											width="100%"
-											height="500"
-											allow="autoplay; encrypted-media; picture-in-picture"
-											// eslint-disable-next-line react/no-unknown-property -- Kept from the earlier markup.
-											allowFullScreen
-										/>
-									</div>
 									<div className="prdd-wc-accordian">
 										<h2 className="h1">
 											{ __(
