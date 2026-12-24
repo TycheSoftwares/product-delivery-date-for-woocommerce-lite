@@ -238,6 +238,9 @@ if ( ! class_exists( 'Tyche_Plugin_Deactivation' ) ) {
 											<ul id="reasons-list">
 												{HTML}
 											</ul>
+											<p class="ts-modal-privacy-note" style="margin-top: 12px; color: #646970;">
+												' . esc_html__( 'Submit & Deactivate sends your answer, the plugin name and version, and the URL of this site to Tyche Softwares. Skip & Deactivate sends nothing.', 'product-delivery-date-for-woocommerce-lite' ) . '
+											</p>
 										</div>
 									</div>
 		
@@ -271,6 +274,10 @@ if ( ! class_exists( 'Tyche_Plugin_Deactivation' ) ) {
 		 */
 		public function tyche_plugin_deactivation_submit_action() {
 
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				wp_send_json_error( 0, 403 );
+			}
+
 			if ( ! wp_verify_nonce( $_POST['nonce'], 'tyche_plugin_deactivation_submit_action' ) || ! isset( $_POST['reason_id'] ) || ! isset( $_POST['reason_text'] ) || ! isset( $_POST['plugin_short_name'] ) || ! isset( $_POST['plugin_name'] ) ) { // phpcs:ignore
 				wp_send_json_error( 0 );
 			}
@@ -296,7 +303,6 @@ if ( ! class_exists( 'Tyche_Plugin_Deactivation' ) ) {
 							'version'     => $this->version,
 							'plugin_slug' => isset( $_POST['plugin_short_name'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_short_name'] ) ) : '',
 							'url'         => home_url(),
-							'email'       => apply_filters( 'ts_tracker_admin_email', get_option( 'admin_email' ) ),
 							'plugin_name' => isset( $_POST['plugin_name'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_name'] ) ) : '',
 							'reason_id'   => isset( $_POST['reason_id'] ) ? sanitize_text_field( wp_unslash( $_POST['reason_id'] ) ) : '',
 							'reason_text' => isset( $_POST['reason_text'] ) ? sanitize_text_field( wp_unslash( $_POST['reason_text'] ) ) : '',

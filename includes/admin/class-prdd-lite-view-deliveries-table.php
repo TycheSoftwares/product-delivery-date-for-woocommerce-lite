@@ -435,54 +435,24 @@ class PRDD_Lite_View_Deliveries_Table extends WP_List_Table {
 	 *
 	 * @param array | object $value1 All data of the list.
 	 * @param array | object $value2 All data of the list.
-	 * @return timestamp
+	 * @return int
 	 * @since  1.1
 	 */
 	public function prdd_lite_class_delivery_date_asc( $value1, $value2 ) {
-		if ( isset( $value1->delivery_date ) && isset( $value2->delivery_date ) ) {
-			$date_two           = '';
-			$date_one           = '';
-			$value_one          = $value1->delivery_date;
-			$value_two          = $value2->delivery_date;
-			$date_formatted_one = date_create_from_format( 'Y-m-d', $value_one ); // phpcs:ignore
-			$date_formatted_two = date_create_from_format( 'Y-m-d', $value_two ); // phpcs:ignore
-			if ( isset( $date_formatted_one ) && '' !== $date_formatted_one ) {
-				$date_one = date_format( $date_formatted_one, 'Y-m-d' );
-			}
-			if ( isset( $date_formatted_two ) && '' !== $date_formatted_two ) {
-				$date_two = date_format( $date_formatted_two, 'Y-m-d' );
-			}
-			return strtotime( $date_one ) - strtotime( $date_two );
-		} else {
-			return 1;
-		}
+		// Y-m-d dates are in date order when compared as text. Works also for a date that is not valid.
+		return strcmp( (string) ( $value1->delivery_date ?? '' ), (string) ( $value2->delivery_date ?? '' ) );
 	}
 	/**
 	 * It will sort the descending data based on the Delivery Date.
 	 *
 	 * @param  array | object $value1 All data of the list.
 	 * @param  array | object $value2 All data of the list.
-	 * @return timestamp
+	 * @return int
 	 * @since  1.1
 	 */
 	public function prdd_lite_class_delivery_date_dsc( $value1, $value2 ) {
-		if ( isset( $value1->delivery_date ) && isset( $value2->delivery_date ) ) {
-			$date_two           = '';
-			$date_one           = '';
-			$value_one          = $value1->delivery_date;
-			$value_two          = $value2->delivery_date;
-			$date_formatted_one = date_create_from_format( 'Y-m-d', $value_one );
-			$date_formatted_two = date_create_from_format( 'Y-m-d', $value_two );
-			if ( isset( $date_formatted_one ) && '' !== $date_formatted_one ) {
-				$date_one = date_format( $date_formatted_one, 'Y-m-d' );
-			}
-			if ( isset( $date_formatted_two ) && '' !== $date_formatted_two ) {
-				$date_two = date_format( $date_formatted_two, 'Y-m-d' );
-			}
-			return strtotime( $date_two ) - strtotime( $date_one );
-		} else {
-			return 1;
-		}
+		// Y-m-d dates are in date order when compared as text. Works also for a date that is not valid.
+		return strcmp( (string) ( $value2->delivery_date ?? '' ), (string) ( $value1->delivery_date ?? '' ) );
 	}
 
 	/**
@@ -527,7 +497,15 @@ class PRDD_Lite_View_Deliveries_Table extends WP_List_Table {
 				$value = '<a href="' . esc_url( self::edit_url( $delivery ) ) . '">' . absint( $delivery->ID ) . '</a>';
 				break;
 			case 'delivery_date':
-				$date                 = strtotime( $delivery->delivery_date );
+				// The date is stored as Y-m-d. Any other value is shown as it is, so that it can not be
+				// taken for a real delivery date.
+				$stored = (string) ( $delivery->delivery_date ?? '' );
+				$parsed = DateTime::createFromFormat( '!Y-m-d', $stored, new DateTimeZone( 'UTC' ) );
+				if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $stored ) {
+					$value = esc_html( $stored );
+					break;
+				}
+				$date                 = $parsed->getTimestamp();
 				$date_formats         = prdd_lite_get_delivery_arrays( 'prdd_lite_date_formats' );
 				$date_format_selected = get_option( 'prdd_lite_date_format' );
 				if ( empty( $date_format_selected ) || ! isset( $date_formats[ $date_format_selected ] ) ) {
