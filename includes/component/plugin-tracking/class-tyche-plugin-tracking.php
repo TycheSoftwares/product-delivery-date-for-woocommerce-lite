@@ -235,6 +235,11 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 		 */
 		public function display_tracker_html_template() {
 
+			// Only the users who can answer the notice see it. The answer is saved in init_tracker().
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
 			$current_screen = get_current_screen();
 
 			if ( 'page' === get_post_type() || 'post' === get_post_type() || ( method_exists( $current_screen, 'is_block_editor' ) && $current_screen->is_block_editor() ) || ( function_exists( 'is_gutenberg_page' ) && is_gutenberg_page() ) || ! apply_filters( $this->plugin_short_name . '_ts_tracker_display_notice', true ) ) {
@@ -270,8 +275,7 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 			$data = array();
 
 			// General site info.
-			$data['url']   = home_url();
-			$data['email'] = apply_filters( 'ts_tracker_admin_email', get_option( 'admin_email' ) );
+			$data['url'] = home_url();
 
 			// WordPress Info.
 			$data['wp'] = array(

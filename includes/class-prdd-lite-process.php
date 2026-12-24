@@ -60,14 +60,11 @@ class Prdd_Lite_Process {
 		$plugin_version_number = get_option( 'woocommerce_prdd_lite_db_version' );
 
 		$duplicate_of             = Prdd_Lite_Common::prdd_lite_get_product_id( $post->ID );
-		$prdd_maximum_number_days = get_post_meta( $duplicate_of, '_woo_prdd_lite_maximum_number_days', true );
+		// The same number of days as the validation of the submitted date.
+		$prdd_maximum_number_days = (string) Prdd_Lite_Validation::prdd_lite_get_max_days( $duplicate_of );
 		$prdd_lite_delivery_days  = get_post_meta( $duplicate_of, '_woo_prdd_lite_delivery_days', true );
 		if ( empty( $prdd_lite_delivery_days ) ) {
 			$prdd_lite_delivery_days = array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' );
-		}
-
-		if ( '' === $prdd_maximum_number_days || 'null' == $prdd_maximum_number_days ) { // phpcs:ignore
-			$prdd_maximum_number_days = '30';
 		}
 
 		$date_format       = get_option( 'prdd_lite_date_format' );
@@ -132,15 +129,19 @@ class Prdd_Lite_Process {
 		$posted_date = Prdd_Lite_Validation::prdd_lite_get_posted_date();
 
 		if ( '' !== $posted_date ) {
-			$date = Prdd_Lite_Validation::prdd_lite_parse_allowed_date( $posted_date, Prdd_Lite_Validation::prdd_lite_get_settings_id( $product_id ) );
+			$settings_id = Prdd_Lite_Validation::prdd_lite_get_settings_id( $product_id );
+			$date        = Prdd_Lite_Validation::prdd_lite_parse_allowed_date( $posted_date, $settings_id );
 			if ( $date ) {
 				// The label is created from the checked date. The submitted text is not used.
+				// The settings ID is kept, so that the date is checked again with the same rules.
 				$cart_arr = array(
 					'delivery_date'        => Prdd_Lite_Validation::prdd_lite_get_date_label( $date ),
 					'delivery_hidden_date' => $date->format( 'Y-m-d' ),
+					'settings_id'          => $settings_id,
 				);
 			}
 		}
+
 		$cart_item_meta['prdd_lite_delivery'][] = $cart_arr;
 		return $cart_item_meta;
 	}

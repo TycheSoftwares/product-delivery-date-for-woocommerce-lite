@@ -63,6 +63,19 @@ class Prdd_Lite_Validation {
 	}
 
 	/**
+	 * Returns the number of days shown in the delivery calendar. Used by the calendar and by the
+	 * validation of the submitted date, so that both follow the same rule.
+	 *
+	 * @param int $settings_id ID of the product the settings are read from.
+	 * @return int Number of days. 30 when the stored value is empty or not a number.
+	 * @since 4.0.2
+	 */
+	public static function prdd_lite_get_max_days( $settings_id ) {
+		$max_days = get_post_meta( $settings_id, '_woo_prdd_lite_maximum_number_days', true );
+		return is_numeric( $max_days ) ? (int) min( 36500, max( 0, (float) $max_days ) ) : 30;
+	}
+
+	/**
 	 * Returns the ID of the product whose delivery settings apply to a product that is being
 	 * added to the cart. This is the product of the submitted page when the product has no
 	 * delivery settings itself, or when it is added from the page of its grouped product,
@@ -122,8 +135,7 @@ class Prdd_Lite_Validation {
 		}
 
 		$min_date = self::prdd_lite_get_min_date( $settings_id );
-		$max_days = get_post_meta( $settings_id, '_woo_prdd_lite_maximum_number_days', true );
-		$max_days = is_numeric( $max_days ) ? min( 36500, max( 0, (int) $max_days ) ) : 30;
+		$max_days = self::prdd_lite_get_max_days( $settings_id );
 		$max_date = $min_date->modify( ( $max_days - 1 ) . ' days' );
 		$date     = $min_date->setDate( (int) $parts[1], (int) $parts[2], (int) $parts[3] );
 
@@ -232,5 +244,75 @@ class Prdd_Lite_Validation {
 
 		// Keeps the result of the earlier checks, e.g. a failed check of another plugin.
 		return $passed;
+	}
+
+	/**
+	 * Messages for the products removed from the cart in this request, shown by the Store API.
+	 *
+	 * @var string[]
+	 */
+	private static $removed_messages = array();
+
+	/**
+	 * Checks the delivery dates of the cart again each time the cart is loaded, and removes the
+	 * products whose date can no longer be selected, for example because it has passed. The
+	 * customer is asked to add the product again with a new date. This runs before the classic
+	 * checkout and the Store API, used by the cart and checkout blocks, place an order.
+	 *
+	 * @hook woocommerce_cart_loaded_from_session
+	 *
+	 * @param WC_Cart $cart Cart.
+	 * @since 4.0.2
+	 */
+	public static function prdd_lite_check_cart_dates( $cart ) {
+		foreach ( $cart->get_cart() as $key => $item ) {
+			$deliveries = isset( $item['prdd_lite_delivery'] ) && is_array( $item['prdd_lite_delivery'] ) ? $item['prdd_lite_delivery'] : array();
+
+			foreach ( $deliveries as $delivery ) {
+				if ( empty( $delivery['delivery_hidden_date'] ) ) {
+					continue;
+				}
+
+				$settings_id = ! empty( $delivery['settings_id'] ) ? absint( $delivery['settings_id'] ) : (int) Prdd_Lite_Common::prdd_lite_get_product_id( $item['product_id'] );
+
+				// When the delivery date has been switched off for the product, the product stays in the cart.
+				if ( 'on' !== get_post_meta( $settings_id, '_woo_prdd_lite_enable_delivery_date', true ) || self::prdd_lite_parse_allowed_date( (string) $delivery['delivery_hidden_date'], $settings_id ) ) {
+					continue;
+				}
+
+				$product = $item['data'];
+				$name    = $product instanceof WC_Product ? $product->get_name() : get_the_title( $item['product_id'] );
+				$link    = $product instanceof WC_Product ? $product->get_permalink() : get_permalink( $item['product_id'] );
+				$label   = isset( $delivery['delivery_date'] ) && '' !== $delivery['delivery_date'] ? $delivery['delivery_date'] : $delivery['delivery_hidden_date'];
+
+				$cart->remove_cart_item( $key );
+
+				/* translators: 1: delivery date, 2: product name. */
+				$text = sprintf( __( 'The delivery date %1$s for %2$s is no longer available, so the product has been removed from your cart. Please add it again with a new delivery date.', 'product-delivery-date-for-woocommerce-lite' ), $label, $name );
+
+				if ( WC()->is_store_api_request() ) {
+					// The cart and checkout blocks show the errors of the Store API response, not the notices.
+					self::$removed_messages[] = $text;
+				} else {
+					wc_add_notice( esc_html( $text ) . ' <a href="' . esc_url( $link ) . '">' . esc_html__( 'Choose a new date', 'product-delivery-date-for-woocommerce-lite' ) . '</a>', 'error' );
+				}
+				break;
+			}
+		}
+	}
+
+	/**
+	 * Adds the products removed in this request to the errors of the Store API, so that the cart and
+	 * checkout blocks show them and an order is not placed without the customer seeing them.
+	 *
+	 * @hook woocommerce_store_api_cart_errors
+	 *
+	 * @param WP_Error $errors Errors of the cart.
+	 * @since 4.0.2
+	 */
+	public static function prdd_lite_store_api_cart_errors( $errors ) {
+		foreach ( self::$removed_messages as $message ) {
+			$errors->add( 'prdd_lite_delivery_date_unavailable', $message );
+		}
 	}
 }

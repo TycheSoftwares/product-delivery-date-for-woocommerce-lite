@@ -497,7 +497,15 @@ class PRDD_Lite_View_Deliveries_Table extends WP_List_Table {
 				$value = '<a href="' . esc_url( self::edit_url( $delivery ) ) . '">' . absint( $delivery->ID ) . '</a>';
 				break;
 			case 'delivery_date':
-				$date                 = strtotime( $delivery->delivery_date );
+				// The date is stored as Y-m-d. Any other value is shown as it is, so that it can not be
+				// taken for a real delivery date.
+				$stored = (string) ( $delivery->delivery_date ?? '' );
+				$parsed = DateTime::createFromFormat( '!Y-m-d', $stored, new DateTimeZone( 'UTC' ) );
+				if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $stored ) {
+					$value = esc_html( $stored );
+					break;
+				}
+				$date                 = $parsed->getTimestamp();
 				$date_formats         = prdd_lite_get_delivery_arrays( 'prdd_lite_date_formats' );
 				$date_format_selected = get_option( 'prdd_lite_date_format' );
 				if ( empty( $date_format_selected ) || ! isset( $date_formats[ $date_format_selected ] ) ) {
