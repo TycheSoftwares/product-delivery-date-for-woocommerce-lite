@@ -165,7 +165,8 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 
 			$allow_tracking = get_option( $this->plugin_short_name . '_allow_tracking' . '' ); // phpcs:ignore
 
-			if ( '' === $allow_tracking ) {
+			// Data is sent only after the admin has allowed it.
+			if ( 'yes' !== $allow_tracking ) {
 				return;
 			}
 
@@ -176,31 +177,23 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 				return;
 			}
 
+			// Make sure there is at least a 1 hour delay between override sends, we don't want duplicate calls due to double clicking links.
+			if ( $last_sent_time && $last_sent_time > strtotime( '-1 hours' ) ) {
+				return;
+			}
+
 			// Update time first before sending to ensure it is set.
 			update_option( 'ts_tracker_last_send', time() );
 
-			$params = array(
-				'url'         => home_url(),
-				'plugin_name' => $this->plugin_name,
-				'plugin_slug' => $this->plugin_short_name,
-				'action'      => 'tracking',
+			$params = array_merge(
+				array(
+					'url'         => home_url(),
+					'plugin_name' => $this->plugin_name,
+					'plugin_slug' => $this->plugin_short_name,
+					'action'      => 'tracking',
+				),
+				$this->tracking_data()
 			);
-
-			if ( 'yes' === $allow_tracking ) {
-
-				// Make sure there is at least a 1 hour delay between override sends, we don't want duplicate calls due to double clicking links.
-				if ( $last_sent_time && $last_sent_time > strtotime( '-1 hours' ) ) {
-					return;
-				}
-
-				$params = array_merge(
-					$params,
-					$this->tracking_data()
-				);
-			} else {
-				$params['tracking_usage'] = 1;
-				$params                   = apply_filters( 'ts_tracker_opt_out_data', $params );
-			}
 
 			wp_safe_remote_post(
 				$this->api_url,
@@ -222,7 +215,7 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 		 */
 		public function init_tracker() {
 
-			if ( ! isset( $_GET[ $this->plugin_short_name . '_tracker_nonce' ] ) ) {
+			if ( ! isset( $_GET[ $this->plugin_short_name . '_tracker_nonce' ] ) || ! current_user_can( 'manage_options' ) ) {
 				return;
 			}
 
@@ -242,6 +235,11 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 		 */
 		public function display_tracker_html_template() {
 
+			// Only the users who can answer the notice see it. The answer is saved in init_tracker().
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
 			$current_screen = get_current_screen();
 
 			if ( 'page' === get_post_type() || 'post' === get_post_type() || ( method_exists( $current_screen, 'is_block_editor' ) && $current_screen->is_block_editor() ) || ( function_exists( 'is_gutenberg_page' ) && is_gutenberg_page() ) || ! apply_filters( $this->plugin_short_name . '_ts_tracker_display_notice', true ) ) {
@@ -252,9 +250,9 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 
 			if ( '' === get_option( $this->plugin_short_name . '_allow_tracking', '' ) ) { ?>
 				<div class="<?php echo esc_attr( $this->plugin_short_name ); ?>-message <?php echo esc_attr( $this->plugin_short_name ); ?>-tracker notice notice-info is-dismissible" style="position: relative;">
-					<div style="position: absolute;"><img class="site-logo" src= "<?php echo esc_url( $this->api_url . '/assets/plugin-tracking/images/site-logo.jpg?v=' . $this->version ); ?> "></div>
+					<div style="position: absolute;"><img class="site-logo" src= "<?php echo esc_url( plugins_url( '../upgrade-to-pro/assets/images/tyche-logo.png', __FILE__ ) ); ?>" alt="" style="width: 90px; height: auto; margin-top: 10px; padding: 8px; background: #54419c;"></div>
 					<p style="margin: 10px 0 10px 130px; font-size: medium;">
-							<?php print( __( 'Want to help make ' . $this->plugin_name . ' even more awesome? Allow ' . $this->plugin_name . ' to collect non-sensitive diagnostic data and usage information and get 20% off on your next purchase. <a href="' . $this->blog_link . '">Find out more</a>.', $this->plugin_locale ) ); //phpcs:ignore ?>
+							<?php print( __( 'Want to help make ' . $this->plugin_name . ' even more awesome? Allow ' . $this->plugin_name . ' to collect diagnostic data and usage information (site URL and name, store city and country, server details, installed plugins and themes, and plugin settings) and get 20% off on your next purchase. <a href="' . $this->blog_link . '">Find out more</a>.', $this->plugin_locale ) ); //phpcs:ignore ?>
 					</p>
 					<p class="submit">
 						<a class="button-primary button button-large" href="<?php echo esc_url( wp_nonce_url( add_query_arg( $this->plugin_short_name . '_tracker_optin', 'true' ), $this->plugin_short_name . '_tracker_optin', $this->plugin_short_name . '_tracker_nonce' ) ); ?>"><?php esc_html_e( 'Allow', $this->plugin_locale ); //phpcs:ignore ?></a>
@@ -277,8 +275,7 @@ if ( ! class_exists( 'Tyche_Plugin_Tracking' ) ) {
 			$data = array();
 
 			// General site info.
-			$data['url']   = home_url();
-			$data['email'] = apply_filters( 'ts_tracker_admin_email', get_option( 'admin_email' ) );
+			$data['url'] = home_url();
 
 			// WordPress Info.
 			$data['wp'] = array(

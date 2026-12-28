@@ -26,7 +26,12 @@ class Prdd_Lite_Meta_Box_Class {
 	 * @since 1.0
 	 */
 	public static function prdd_lite_process_box( $post_id, $post ) {// phpcs:ignore
-		$duplicate_of = Prdd_Lite_Common::prdd_lite_get_product_id( $post_id );
+		$duplicate_of = absint( Prdd_Lite_Common::prdd_lite_get_product_id( $post_id ) );
+
+		// The settings are saved in the original product when this one is a translation, so the user must be able to edit that product.
+		if ( 'product' !== get_post_type( $duplicate_of ) || ! current_user_can( 'edit_post', $duplicate_of ) ) {
+			return;
+		}
 
 		$enable_date                        = '';
 		$prdd_minimum_delivery_time         = '';

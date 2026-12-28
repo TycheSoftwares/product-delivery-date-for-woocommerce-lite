@@ -192,6 +192,8 @@ if ( ! class_exists( 'Prdd_Lite_Woocommerce' ) ) {
 			add_action( 'woocommerce_checkout_create_order_line_item', array( 'Prdd_Lite_Process', 'prdd_lite_add_order_item_meta' ), 10, 3 );
 			add_filter( 'woocommerce_hidden_order_itemmeta', array( 'Prdd_Lite_Process', 'prdd_lite_hidden_order_itemmeta' ), 10, 1 );
 			add_filter( 'woocommerce_add_to_cart_validation', array( 'Prdd_Lite_Validation', 'prdd_lite_get_validate_add_cart_item' ), 10, 3 );
+			add_action( 'woocommerce_cart_loaded_from_session', array( 'Prdd_Lite_Validation', 'prdd_lite_check_cart_dates' ), 20 );
+			add_action( 'woocommerce_store_api_cart_errors', array( 'Prdd_Lite_Validation', 'prdd_lite_store_api_cart_errors' ) );
 
 			if ( true === is_admin() ) {
 				add_filter( 'ts_deativate_plugin_questions', array( 'Prdd_Lite_All_Component', 'prdd_lite_deactivate_add_questions' ), 10, 1 );

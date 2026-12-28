@@ -207,9 +207,15 @@ class PRDD_Lite_Product_Metabox_React {
 			return isset( $data[ $key ] ) && ( 'on' === $data[ $key ] || true === $data[ $key ] );
 		};
 
+		// Numbers only, any other text breaks the date calculation of the calendar.
+		$number = static function ( $key ) use ( $text ) {
+			$value = $text( $key );
+			return is_numeric( $value ) && $value >= 0 ? $value : '';
+		};
+
 		$legacy = array(
-			'prdd_lite_minimum_delivery_time' => $text( 'prdd_minimum_number_days' ),
-			'prdd_lite_maximum_number_days'   => $text( 'prdd_maximum_number_days' ),
+			'prdd_lite_minimum_delivery_time' => $number( 'prdd_minimum_number_days' ),
+			'prdd_lite_maximum_number_days'   => $number( 'prdd_maximum_number_days' ),
 			'prdd_lite_product_holiday'       => self::normalize_dates( $text( 'prdd_product_holiday' ) ),
 		);
 
